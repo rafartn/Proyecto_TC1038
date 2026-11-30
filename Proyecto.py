@@ -1,10 +1,18 @@
 '''Repositorio de GitHub: https://github.com/rafartn/Proyecto_TC1038
-En este código no se implementan listas de listas
-Sin embargo, se utiliza un dataframe de pandas, que resulta mucho más conveniente,
-ya que permite implementar de mejor manera el almacenamiento de datos por medio de un csv'''
+En este código se reemplazaron 2 elementos vistos en clase por elementos homónimos en la librería de Pandas
+ - Lectura y escritura de archivos con open() con 'r' y con 'w' o 'a': Se implementa la lectura de archivos en el bloque
+ try de la función verificar_csv() (pd.read_csv()), la creación de archivos en el bloque except de la función verificar_csv()
+  (datos.to_csv(), que usa el modo 'w' implícitamente) y la agregación de información a un archivo con el modo 'a' al
+  momento de agregar una nueva partida en la función de registro() (df1.to_csv(... mode='a' ...))
+ - Utilización de matrices: Se implementan DataFrames de Pandas, que así como las matrices, son arreglos bidimensionales
+ de filas y columnas. Pandas evita riesgos de indexación manual y permite realizar operaciones en toda una línea de manera más
+ limpia y eficiente, ya que al estar Pandas basado en Numpy, su procesamiento es más eficiente.
+ En este código se implementa el uso de procesamiento de cadenas en la función verificar_fecha(), se usan las funciones
+ replace(), join() y split()'''
 
 import pandas as pd
 from datetime import datetime
+import analisis_valorant as av
 
 AHORA=datetime.now()
 MAPAS=("Abyss", "Ascent", "Bind", "Breeze", "Corrode", "Haven", "Icebox", "Lotus", "Pearl", "Split", "Sunset", "Fracture")
@@ -17,7 +25,6 @@ def verificar_fecha(fecha, lista):
     Regresa si la fecha es válida y la lista a adjuntar al csv
     Esta es una nueva funcionalidad con respecto al avance 2,
     incluye el uso de funciones de manejo de cadenas vistas en clase como join(), split() o replace()'''
-    espacios=False
     flag=True
     #Primero se quitan los espacios de la fecha
     fecha=fecha.replace(" ", "")
@@ -54,9 +61,11 @@ def verificar_csv():
         print("no existe el archivo")
     return datos
 
-#Función que verifica que el número de rondas sea válido (mayor o igual a 13) y lo agrega a la lista en caso de serlo
+'''Función que verifica que el número de rondas sea válido y lo agrega a la lista en caso de serlo.
+En previos avances, se requería que fueran al menos 13 rondas, pero se cambió para esta entrega final, ya que una 
+partida puede terminar antes de las 13 rondas si un equipo se rinde'''
 def verificar_rondas(num, lista):
-    if num>=13:
+    if num>=1:
         lista.append(num)
         return True, lista
     else:
@@ -139,162 +148,10 @@ def registro():
     except:
         print("La partida no pudo ser guardada, intente de nuevo")
 
-#Función que calcula e imprime las estadísticas principales del jugador
-#usando funciones aditivas de pandas como .count() y .sum()
-def calculo_estadisticas(df):
-    total_partidas=df['fecha'].count()
-    total_victorias=df['resultado'].sum()
-    total_derrotas=total_partidas-total_victorias
-    bajas_promedio=df['bajas'].mean()
-    muertes_promedio=df['muertes'].mean()
-    win_rate = total_victorias / total_partidas
-
-    #Aquí se verifica que haya más de 0 muertes totales antes de dividir sobre ellas en kd global
-    #con el objetivo de evitar un error por dividir sobre 0
-    if muertes_promedio==0:
-        kd_global = bajas_promedio
-    else:
-        kd_global=bajas_promedio/muertes_promedio
-
-    print(f"\nPartidas jugadas: {total_partidas}")
-    print(f"Partidas ganadas: {total_victorias}")
-    print(f"Partidas perdidas: {total_derrotas}")
-    print(f"Win rate: {win_rate}")
-    print(f"Bajas promedio: {bajas_promedio}")
-    print(f"Muertes promedio: {muertes_promedio}")
-    print(f"K/D global: {kd_global}")
-
-#Función que calcula el mapa con mayor K/D rate
-#y define si es que hay un empate entre 2 mapas
-def analizar_kd_mapa(df):
-    kd_mapa_max_num = 0
-    kd_mapa_max = []
-    for mapa in MAPAS:
-        bajas_totales_mapa=df[df['mapa'] == mapa]['bajas'].sum()
-        muertes_totales_mapa = df[df['mapa'] == mapa]['muertes'].sum()
-        partidas_totales_mapa = df[df['mapa'] == mapa]['agente'].count()
-
-        #Aquí se protege de errores, si  no hubieron muertes en la partida el K/D rate se define como la cantidad de bajas
-        #Además, si no se han jugado partidas con ese mapa, el K/D rate es igual a 0
-        if partidas_totales_mapa==0:
-            kd_mapa_num=0
-        elif muertes_totales_mapa==0:
-            kd_mapa_num=bajas_totales_mapa
-        else:
-            kd_mapa_num=bajas_totales_mapa/muertes_totales_mapa
-        if kd_mapa_num>kd_mapa_max_num:
-            kd_mapa_max_num=kd_mapa_num
-            kd_mapa_max=[mapa]
-            empate=False
-        elif kd_mapa_num==kd_mapa_max_num:
-            empate=True
-            kd_mapa_max.append(mapa)
-    return kd_mapa_max, empate
-
-#Función que calcula el agente con mayor K/D rate
-#y define si es que hay un empate entre 2 agentes
-def analizar_kd_agente(df):
-    kd_agente_max_num = 0
-    kd_agente_max = []
-    for agente in AGENTES:
-        bajas_totales_agente=df[df['agente'] == agente]['bajas'].sum()
-        muertes_totales_agente = df[df['agente'] == agente]['muertes'].sum()
-        partidas_totales_agente = df[df['agente'] == agente]['agente'].count()
-        #Aquí se protege de errores, si  no hubieron muertes en la partida el K/D rate se define como la cantidad de bajas
-        #Además, si no se han jugado partidas con ese agente, el K/D rate es igual a 0
-        if partidas_totales_agente==0:
-            kd_agente_num=0
-        elif muertes_totales_agente==0:
-            kd_agente_num=bajas_totales_agente
-        else:
-            kd_agente_num=bajas_totales_agente/muertes_totales_agente
-        if kd_agente_num>kd_agente_max_num:
-            kd_agente_max_num=kd_agente_num
-            kd_agente_max=[agente]
-            empate=False
-        elif kd_agente_num==kd_agente_max_num:
-            empate=True
-            kd_agente_max.append(agente)
-    return kd_agente_max, empate
-
-#Función que calcula el mapa con mayor win rate
-#y define si es que hay un empate entre 2 mapas
-def analizar_wr_mapa(df):
-    wr_mapa_max_num = 0
-    wr_mapa_max = []
-    for mapa in MAPAS:
-        victorias_totales_mapa=df[df['mapa'] == mapa]['resultado'].sum()
-        partidas_totales_mapa = df[df['mapa'] == mapa]['agente'].count()
-
-        #Aquí se protege de errores, si no se han jugado partidas con ese mapa, el win rate será de 0
-        if partidas_totales_mapa==0:
-            wr_mapa_num=0
-        else:
-            wr_mapa_num=victorias_totales_mapa/partidas_totales_mapa
-        if wr_mapa_num>wr_mapa_max_num:
-            wr_mapa_max_num=wr_mapa_num
-            wr_mapa_max=[mapa]
-            empate=False
-        elif wr_mapa_num==wr_mapa_max_num:
-            empate=True
-            wr_mapa_max.append(mapa)
-    return wr_mapa_max, empate
-
-#Función que calcula el agente con mayor win rate
-#y define si es que hay un empate entre 2 agentes
-def analizar_wr_agente(df):
-    wr_agente_max_num = 0
-    wr_agente_max = []
-    for agente in AGENTES:
-        victorias_totales_agente=df[df['agente'] == agente]['resultado'].sum()
-        partidas_totales_agente = df[df['agente'] == agente]['agente'].count()
-
-        # Aquí se protege de errores, si no se han jugado partidas con ese agente, el win rate será de 0
-        if partidas_totales_agente == 0:
-            wr_agente_num = 0
-        else:
-            wr_agente_num=victorias_totales_agente/partidas_totales_agente
-        if wr_agente_num>wr_agente_max_num:
-            wr_agente_max_num=wr_agente_num
-            wr_agente_max=[agente]
-            empate=False
-        elif wr_agente_num==wr_agente_max_num:
-            empate=True
-            wr_agente_max.append(agente)
-    return wr_agente_max, empate
-
-#Función que calcula e imprime los mapas y agentes con mayor win y K/D rate,
-#usando funciones para cada valor
-#y diferenciando el print dependiendo si hubo un empate entre 2 o más agentes o mapas
-def analisis_rendimiento(df):
-    kd_mapa_max, empate_mapa_kd=analizar_kd_mapa(df)
-    if empate_mapa_kd:
-        print(f"\nMapas con mayor K/D: {', '.join(kd_mapa_max)}")
-    else:
-        print(f"\nMapa con mayor K/D: {', '.join(kd_mapa_max)}")
-
-    kd_agente_max, empate_agente_kd=analizar_kd_agente(df)
-    if empate_agente_kd:
-        print(f"Agente con mayor K/D: {', '.join(kd_agente_max)}")
-    else:
-        print(f"Agente con mayor K/D: {', '.join(kd_agente_max)}")
-
-    wr_mapa_max, empate_mapa_wr=analizar_wr_mapa(df)
-    if empate_mapa_wr:
-        print(f"Mapas con mayor Win Rate: {', '.join(wr_mapa_max)}")
-    else:
-        print(f"Mapa con mayor Win Rate: {', '.join(wr_mapa_max)}")
-
-    wr_agente_max, empate_agente_wr = analizar_wr_agente(df)
-    if empate_agente_wr:
-        print(f"Agentes con mayor Win Rate: {', '.join(wr_agente_max)}")
-    else:
-        print(f"Agente con mayor Win Rate: {', '.join(wr_agente_max)}")
-
 
 def main():
     verificar_csv()
-    #choice inicia con un valor arbitrario, para que sea diferente a 4 y el menú se muestre
+    #choice inicia con un valor arbitrario, para que sea diferente a 6 y el menú se muestre
     #Después, se mantiene un ciclo en donde se muestra el menú hasta que se selecciona la opción de terminar el código
     choice="inicio"
     print("Este programa tiene como objetivo ayudarte a analizar el rendimiento en tus partidas de Valorant")
@@ -315,21 +172,21 @@ def main():
                 registro()
                 datos = verificar_csv()
 
-            #Tanto en la opción 2 como en la opción 3,
-            #antes de ejecutar la instrucción, se evalúa que haya partidas que analizar
-            #y se indica en el caso de que no haya
+                '''Tanto en la opción 2 como en la opción 3,
+                antes de ejecutar la instrucción, se evalúa que haya partidas que analizar
+                y se indica en el caso de que no haya '''
             case 2:
                 datos=verificar_csv()
                 if datos['agente'].count()==0:
                     print("No hay partidas que analizar")
                 else:
-                    calculo_estadisticas(datos) #Se llama la función para calcular
+                    av.calculo_estadisticas(datos) #Se llama la función para calcular
             case 3:
                 datos=verificar_csv()
                 if datos['agente'].count()==0:
                     print("No hay partidas que analizar")
                 else:
-                    analisis_rendimiento(datos)
+                    av.analisis_rendimiento(datos, MAPAS, AGENTES)
             case 4:
                 print("AGENTES")
                 print("-----------------------------------")
@@ -340,4 +197,5 @@ def main():
                 print("-----------------------------------")
                 for i, mapa in enumerate(MAPAS):
                     print(f"{i}: {mapa}")
+
 main()
