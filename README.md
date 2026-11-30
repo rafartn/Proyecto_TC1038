@@ -36,3 +36,7 @@ Finalmente, el código está modularizado, y las funciones para calcular las est
 - Rafael Retana López
 - A01716023
 - Este proyecto fue desarrollado para la materia TC1038 del ITESM
+
+## Liga del repositorio
+https://github.com/rafartn/Proyecto_TC1038
+
